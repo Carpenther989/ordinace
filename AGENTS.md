@@ -42,5 +42,5 @@ AI asistent je povinen se při jakékoliv činnosti v tomto repozitáři řídit
 - **Syntetická data a bezpečnost:** Striktní zákaz reálných osobních údajů. Žádná tajemství (hesla, API klíče, tokeny) nesmí přijít do repozitáře.
 
 ### 2.5 Správa změn a rozhodnutí (ADR)
-- Jakékoliv nové upřesnění nebo změna zadání od klienta (vyučujícího na cvičení) musí být neprodleně zaznamenána do sekce **5. Rozhodnutí** nebo **6. Záznam budoucích změn** v souboru [README.md](file:///u:/PPRO/Ordinace/README.md).
+- Jakékoliv nové upřesnění nebo změna zadání od klienta (vyučujícího na cvičení) musí být neprodleně zaznamenána do sekce **5. Rozhodnutí** nebo **12. Záznam budoucích změn a dohod s klientem** v souboru [README.md](file:///u:/PPRO/Ordinace/README.md).
 - Kód musí být navržen modulárně tak, aby případná změna klientových preferencí nevyžadovala přepisování celého systému.
