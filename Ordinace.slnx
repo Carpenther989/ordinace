@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Ordinace.Application/Ordinace.Application.csproj" />
+    <Project Path="src/Ordinace.Domain/Ordinace.Domain.csproj" />
+    <Project Path="src/Ordinace.Persistence/Ordinace.Persistence.csproj" />
+    <Project Path="src/Ordinace.Presentation/Ordinace.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ordinace.UnitTests/Ordinace.UnitTests.csproj" />
+  </Folder>
+</Solution>

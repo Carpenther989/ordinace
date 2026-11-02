@@ -37,8 +37,10 @@ Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokume
 
 ## 3. Nadcházející implementační fáze
 
-- [ ] **Git commit dokumentace:** Schválení a uložení aktualizované dokumentace do Gitu.
-- [ ] **Příprava projektového skeletu:**
-  - [ ] Konfigurace Docker Compose (`docker-compose.yml`) s PostgreSQL databází.
-  - [ ] Inicializace backendového projektu (třívrstvá struktura: Presentation, Application, Domain/Persistence).
-  - [ ] Nastavení databázových migrací a seedování syntetických dat (cca 900 pacientů, 3 lékaři, číselník výkonů).
+- [x] **Git commit dokumentace:** Schválení a uložení aktualizované dokumentace do Gitu.
+- [x] **Příprava projektového skeletu a kompletní implementace:**
+  - [x] Konfigurace Docker Compose (`docker-compose.yml`) s PostgreSQL databází a multi-stage `Dockerfile`.
+  - [x] Inicializace backendového projektu (třívrstvá architektura: Presentation, Application, Domain, Persistence).
+  - [x] Nastavení databázových modelů, inicializace schématu a seedování syntetických dat (cca 900 pacientů, 3 lékaři, číselník výkonů VZP).
+  - [x] Implementace automatizovaných testů (xUnit) pokrývajících detekci překryvů, validaci ordinačních hodin a rodných čísel.
+  - [x] Implementace ergonomického webového rozhraní pro paní Věru a tablety lékařů s podporou Light/Dark mode.

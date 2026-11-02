@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="cs" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordinace Na Vyhlídce – Rezervační a evidenční systém</title>
+  <meta name="description" content="Informační a rezervační systém soukromé lékařské praxe Ordinace Na Vyhlídce. Správa termínů, evidence pacientů a měsíční výkazy.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header class="app-header">
+    <div class="header-container">
+      <div class="brand">
+        <div class="brand-icon">🏥</div>
+        <div class="brand-info">
+          <h1>Ordinace Na Vyhlídce</h1>
+          <p>MUDr. Jana Hrubá &bull; Recepce a ordinace</p>
+        </div>
+      </div>
+
+      <nav class="nav-links" id="main-nav">
+        <button class="nav-btn active" data-view="calendar-view">
+          <span>📅</span> Týdenní diář
+        </button>
+        <button class="nav-btn" data-view="patients-view">
+          <span>👥</span> Kartotéka pacientů
+        </button>
+        <button class="nav-btn" data-view="absence-view">
+          <span>🚨</span> Absence lékaře
+        </button>
+        <button class="nav-btn" data-view="cancellations-view">
+          <span>📉</span> Kniha zrušení
+        </button>
+        <button class="nav-btn" data-view="reports-view">
+          <span>📑</span> Měsíční výkaz
+        </button>
+        <button class="nav-btn" data-view="settings-view">
+          <span>⚙️</span> Nastavení
+        </button>
+      </nav>
+
+      <div class="header-actions">
+        <button id="theme-toggle" class="theme-toggle-btn" title="Přepnout Světlý / Tmavý režim">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Application Body -->
+  <main class="main-content">
+
+    <!-- 1. WEEKLY CALENDAR VIEW -->
+    <section id="calendar-view" class="view-section active">
+      <div class="control-bar">
+        <div class="doctor-tabs" id="doctor-tabs">
+          <!-- Doctor buttons dynamically rendered -->
+        </div>
+
+        <div class="calendar-nav">
+          <button id="btn-prev-week" class="btn btn-secondary">&larr; Předchozí</button>
+          <button id="btn-current-week" class="btn btn-secondary">Dnes</button>
+          <button id="btn-next-week" class="btn btn-secondary">Další &rarr;</button>
+          <span id="current-week-label" style="font-weight: 700; margin-left: 0.5rem; font-size: 0.95rem;"></span>
+        </div>
+
+        <div style="display: flex; gap: 0.5rem;">
+          <button id="btn-find-nearest" class="btn btn-primary">
+            ⚡ Hledat nejbližší volný termín
+          </button>
+        </div>
+      </div>
+
+      <div class="control-bar" style="margin-top: -0.5rem; padding: 0.65rem 1.25rem;">
+        <div class="calendar-legend">
+          <span style="font-weight: 700;">Legenda diáře:</span>
+          <div class="legend-item"><span class="legend-badge available"></span> Volný termín</div>
+          <div class="legend-item"><span class="legend-badge occupied"></span> Obsazeno</div>
+          <div class="legend-item"><span class="legend-badge outside"></span> Mimo ordinační hodiny</div>
+          <div class="legend-item"><span class="legend-badge absent"></span> Nepřítomnost lékaře</div>
+        </div>
+      </div>
+
+      <div class="calendar-container">
+        <div id="calendar-grid" class="calendar-grid">
+          <!-- Grid dynamic cells generated via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PATIENTS VIEW -->
+    <section id="patients-view" class="view-section">
+      <div class="control-bar">
+        <div>
+          <h2>Kartotéka pacientů</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Kmen registrovaných pacientů (~900) s okamžitým vyhledáváním dle příjmení, telefonu nebo rodného čísla.
+          </p>
+        </div>
+        <button id="btn-new-patient" class="btn btn-primary">+ Zapsat nového pacienta</button>
+      </div>
+
+      <div class="search-bar-container">
+        <input type="text" id="patient-search-input" class="search-input" placeholder="🔍 Rychle vyhledat pacienta podle příjmení, telefonu nebo rodného čísla...">
+      </div>
+
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Jméno a Příjmení</th>
+              <th>Rodné číslo</th>
+              <th>Telefon</th>
+              <th>E-mail</th>
+              <th>Pojišťovna</th>
+              <th>Rok nar.</th>
+              <th>Poznámka</th>
+              <th>Akce</th>
+            </tr>
+          </thead>
+          <tbody id="patients-table-body">
+            <!-- Patient rows rendered here -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 3. DOCTOR ABSENCE & EMERGENCY LIST -->
+    <section id="absence-view" class="view-section">
+      <div class="control-bar">
+        <div>
+          <h2>Nahlášení nemoci / absence lékaře</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Zaeviduje výpadek ordinace, zablokuje rezervace a sestaví krizový seznam pacientů k okamžitému obvolání.
+          </p>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 2fr; gap: 1.5rem;">
+        <div style="background: var(--bg-surface); padding: 1.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+          <h3 style="margin-bottom: 1rem;">1. Zadání absence</h3>
+          <form id="absence-form">
+            <div class="form-group">
+              <label for="absence-doctor">Lékař</label>
+              <select id="absence-doctor" class="form-control" required></select>
+            </div>
+            <div class="form-group">
+              <label for="absence-start">Začátek absence</label>
+              <input type="datetime-local" id="absence-start" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="absence-end">Konec absence</label>
+              <input type="datetime-local" id="absence-end" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="absence-reason">Důvod nepřítomnosti</label>
+              <input type="text" id="absence-reason" class="form-control" placeholder="Např. Akutní nemoc / Školení" value="Akutní nemoc">
+            </div>
+            <button type="submit" class="btn btn-warning" style="width: 100%;">
+              ⚠️ Nahlásit absenci a sestavit seznam
+            </button>
+          </form>
+        </div>
+
+        <div style="background: var(--bg-surface); padding: 1.5rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+          <h3 style="margin-bottom: 0.5rem;">2. Krizový seznam pacientů k obvolání</h3>
+          <p style="font-size: 0.8125rem; color: var(--text-muted); margin-bottom: 1rem;">
+            Pacienti s naplánovanými termíny v době výpadku lékaře.
+          </p>
+          <div class="data-table-container">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Původní termín</th>
+                  <th>Pacient</th>
+                  <th>Telefon</th>
+                  <th>Důvod návštěvy</th>
+                  <th>Rychlá akce</th>
+                </tr>
+              </thead>
+              <tbody id="emergency-table-body">
+                <tr>
+                  <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                    Zadejte absenci lékaře pro vygenerování seznamu dotčených pacientů.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. CANCELLATION LEDGER -->
+    <section id="cancellations-view" class="view-section">
+      <div class="control-bar">
+        <div>
+          <h2>Kniha zrušených rezervací a nespolehlivost</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Dedikovaná oddělená evidence zrušených termínů se statistikou pacientů s opakovaným rušením.
+          </p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <label for="cancellation-year-select" style="font-weight: 600;">Rok:</label>
+          <select id="cancellation-year-select" class="form-control" style="width: auto;">
+            <option value="2026" selected>2026</option>
+            <option value="2025">2025</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="data-table-container">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Pacient</th>
+              <th>Rodné číslo</th>
+              <th>Počet zrušení v roce</th>
+              <th>Poslední zrušení</th>
+              <th>Hodnocení spolehlivosti</th>
+              <th>Podrobnosti</th>
+            </tr>
+          </thead>
+          <tbody id="cancellations-table-body">
+            <!-- Rendered rows -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 5. MONTHLY REPORTS -->
+    <section id="reports-view" class="view-section">
+      <div class="control-bar">
+        <div>
+          <h2>Měsíční výkaz pro zdravotní pojišťovny</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Automatický souhrn provedených výkonů a bodů dle VZP sazebníku za zvolený kalendářní měsíc.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+          <select id="report-doctor" class="form-control" style="width: auto;"></select>
+          <select id="report-month" class="form-control" style="width: auto;">
+            <option value="1">Leden</option>
+            <option value="2">Únor</option>
+            <option value="3">Březen</option>
+            <option value="4">Duben</option>
+            <option value="5">Květen</option>
+            <option value="6">Červen</option>
+            <option value="7">Červenec</option>
+            <option value="8">Srpen</option>
+            <option value="9">Září</option>
+            <option value="10">Říjen</option>
+            <option value="11" selected>Listopad</option>
+            <option value="12">Prosinec</option>
+          </select>
+          <input type="number" id="report-year" class="form-control" value="2026" style="width: 90px;">
+          <button id="btn-load-report" class="btn btn-primary">Vygenerovat výkaz</button>
+        </div>
+      </div>
+
+      <div id="report-results" style="display: none;">
+        <div style="display: flex; gap: 1.5rem; margin-bottom: 1.5rem;">
+          <div style="background: var(--bg-surface); padding: 1.25rem 1.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); flex: 1;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted); font-weight: 600;">LÉKAŘ</span>
+            <div id="report-summary-doctor" style="font-size: 1.25rem; font-weight: 700; margin-top: 0.25rem;"></div>
+          </div>
+          <div style="background: var(--bg-surface); padding: 1.25rem 1.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); flex: 1;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted); font-weight: 600;">ODBAVENÝCH NÁVŠTĚV</span>
+            <div id="report-summary-visits" style="font-size: 1.5rem; font-weight: 800; color: var(--primary); margin-top: 0.25rem;">0</div>
+          </div>
+          <div style="background: var(--bg-surface); padding: 1.25rem 1.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg); flex: 1;">
+            <span style="font-size: 0.8125rem; color: var(--text-muted); font-weight: 600;">CELKOVÝ SOUČET BODŮ</span>
+            <div id="report-summary-points" style="font-size: 1.5rem; font-weight: 800; color: var(--success); margin-top: 0.25rem;">0</div>
+          </div>
+        </div>
+
+        <div class="data-table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kód výkonu</th>
+                <th>Název výkonu dle sazebníku</th>
+                <th>Počet provedení</th>
+                <th>Body za jednotku</th>
+                <th>Celkem bodů</th>
+              </tr>
+            </thead>
+            <tbody id="report-table-body">
+              <!-- Rendered items -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. USER SETTINGS -->
+    <section id="settings-view" class="view-section">
+      <div class="control-bar">
+        <div>
+          <h2>Uživatelská nastavení systému</h2>
+          <p style="font-size: 0.8125rem; color: var(--text-muted);">
+            Přizpůsobení chování rezervačního diáře zvyklostem recepce a personálu ordinace (ADR-01).
+          </p>
+        </div>
+      </div>
+
+      <div style="max-width: 600px; background: var(--bg-surface); padding: 1.75rem; border: 1px solid var(--border-color); border-radius: var(--radius-lg);">
+        <div class="form-group">
+          <label for="setting-slot-duration">Výchozí předvyplněná doba rezervace v dialogu</label>
+          <select id="setting-slot-duration" class="form-control">
+            <option value="5">5 minut</option>
+            <option value="10">10 minut</option>
+            <option value="15" selected>15 minut (standardní kontrola – tovární hodnota)</option>
+            <option value="20">20 minut</option>
+            <option value="30">30 minut</option>
+            <option value="45">45 minut</option>
+            <option value="60">60 minut (komplexní vyšetření)</option>
+          </select>
+          <small style="color: var(--text-muted); display: block; margin-top: 0.35rem;">
+            Tato doba se automaticky nabídne paní Věře při zakládání nové rezervace u volného slotu.
+          </small>
+        </div>
+
+        <div class="form-group" style="margin-top: 1.5rem;">
+          <label>Vzhled a barevný motiv</label>
+          <div style="display: flex; gap: 1rem; margin-top: 0.5rem;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="radio" name="theme-radio" value="light" checked> ☀️ Světlý režim
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+              <input type="radio" name="theme-radio" value="dark"> 🌙 Tmavý režim
+            </label>
+          </div>
+        </div>
+
+        <button id="btn-save-settings" class="btn btn-primary" style="margin-top: 1.5rem;">
+          💾 Uložit nastavení
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: Booking New Appointment -->
+  <div id="modal-appointment" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="modal-appointment-title">Nová rezervace termínu</h3>
+        <button class="modal-close-btn" data-close>&times;</button>
+      </div>
+      <form id="appointment-form">
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Ošetřující lékař</label>
+            <input type="text" id="app-form-doctor-name" class="form-control" readonly>
+            <input type="hidden" id="app-form-doctor-id">
+          </div>
+
+          <div class="form-group">
+            <label for="app-form-patient-search">Vybrat pacienta</label>
+            <input type="text" id="app-form-patient-search" class="form-control" placeholder="Začněte psát příjmení nebo telefon pacienta..." autocomplete="off">
+            <input type="hidden" id="app-form-patient-id" required>
+            <div id="patient-search-dropdown" style="display: none; background: var(--bg-surface); border: 1px solid var(--border-color); max-height: 180px; overflow-y: auto; margin-top: 4px; border-radius: var(--radius-sm);"></div>
+            <div id="selected-patient-badge" style="margin-top: 6px; display: none;" class="badge badge-primary"></div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="app-form-start">Čas začátku</label>
+              <input type="datetime-local" id="app-form-start" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="app-form-duration">Délka termínu</label>
+              <select id="app-form-duration" class="form-control">
+                <option value="5">5 minut</option>
+                <option value="10">10 minut</option>
+                <option value="15">15 minut</option>
+                <option value="20">20 minut</option>
+                <option value="25">25 minut</option>
+                <option value="30">30 minut</option>
+                <option value="45">45 minut</option>
+                <option value="60">60 minut</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="app-form-reason">Důvod návštěvy (stručná poznámka)</label>
+            <input type="text" id="app-form-reason" class="form-control" placeholder="Např. Očkování proti chřipce, odběr krve, bolest zad...">
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close>Storno</button>
+          <button type="submit" class="btn btn-primary">✅ Potvrdit a rezervovat</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Existing Appointment Details & Procedure Recording -->
+  <div id="modal-details" class="modal-overlay">
+    <div class="modal-card" style="max-width: 650px;">
+      <div class="modal-header">
+        <h3>Detail rezervace & vykázání péče</h3>
+        <button class="modal-close-btn" data-close>&times;</button>
+      </div>
+      <div class="modal-body">
+        <div style="background: var(--border-subtle); padding: 1rem; border-radius: var(--radius-md); margin-bottom: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <span id="detail-patient-name" style="font-size: 1.15rem; font-weight: 700;"></span>
+            <span id="detail-status-badge" class="badge"></span>
+          </div>
+          <p style="font-size: 0.8125rem; color: var(--text-secondary);">
+            <strong>Termín:</strong> <span id="detail-time-span"></span> &bull; 
+            <strong>Lékař:</strong> <span id="detail-doctor-name"></span>
+          </p>
+          <p style="font-size: 0.8125rem; color: var(--text-secondary); margin-top: 0.25rem;">
+            <strong>Telefon:</strong> <span id="detail-patient-phone"></span> &bull; 
+            <strong>Rodné číslo:</strong> <span id="detail-patient-rc"></span>
+          </p>
+          <p id="detail-reason-box" style="margin-top: 0.5rem; font-size: 0.8125rem; font-style: italic; color: var(--text-primary);"></p>
+        </div>
+
+        <!-- Procedures section -->
+        <h4 style="margin-bottom: 0.75rem;">Provedené zdravotní výkony (Číselník VZP)</h4>
+        <div id="procedure-selection-list" style="margin-bottom: 1rem; max-height: 180px; overflow-y: auto; border: 1px solid var(--border-color); border-radius: var(--radius-sm); padding: 0.5rem;">
+          <!-- Dynamically injected procedure checkboxes & multipliers -->
+        </div>
+
+        <div class="form-group">
+          <label for="detail-doctor-notes">Záznam lékaře o průběhu návštěvy</label>
+          <textarea id="detail-doctor-notes" class="form-control" rows="2" placeholder="Záznam o vyšetření..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button id="btn-cancel-appointment" type="button" class="btn btn-danger">
+          🗑️ Zrušit rezervaci (Omluvenka)
+        </button>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" class="btn btn-secondary" data-close>Zavřít</button>
+          <button id="btn-save-procedures" type="button" class="btn btn-primary">
+            💾 Vykázat výkony a dokončit
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Nearest Available Slot Assistant -->
+  <div id="modal-nearest" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>⚡ Asistent vyhledání nejbližšího termínu</h3>
+        <button class="modal-close-btn" data-close>&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
+          Umožňuje paní Věře na jedno kliknutí nalézt volné okno pro pacienta v telefonu bez listování týdny diáře.
+        </p>
+        <div class="form-group">
+          <label for="nearest-doctor-select">Lékař</label>
+          <select id="nearest-doctor-select" class="form-control"></select>
+        </div>
+        <div class="form-group">
+          <label for="nearest-time-preference">Denní doba</label>
+          <select id="nearest-time-preference" class="form-control">
+            <option value="all">Kdykoliv během dne</option>
+            <option value="morning">Pouze dopoledne (do 12:00)</option>
+            <option value="afternoon">Pouze odpoledne (od 12:00)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="nearest-duration">Požadovaná délka</label>
+          <select id="nearest-duration" class="form-control">
+            <option value="15" selected>15 minut</option>
+            <option value="20">20 minut</option>
+            <option value="30">30 minut</option>
+            <option value="45">45 minut</option>
+          </select>
+        </div>
+
+        <div id="nearest-result-box" style="display: none; background: var(--success-subtle); border: 1px solid var(--success-border); padding: 1rem; border-radius: var(--radius-md); margin-top: 1rem;">
+          <div style="font-weight: 700; color: var(--success); font-size: 0.95rem;">Nalezen volný termín:</div>
+          <div id="nearest-result-text" style="font-size: 1.1rem; font-weight: 800; margin-top: 0.25rem;"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close>Zavřít</button>
+        <button id="btn-search-nearest-run" class="btn btn-primary">🔍 Hledat</button>
+        <button id="btn-book-nearest" class="btn btn-primary" style="display: none;">📅 Rezervovat tento termín</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Add New Patient -->
+  <div id="modal-patient" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Zápis nového pacienta do kartotéky</h3>
+        <button class="modal-close-btn" data-close>&times;</button>
+      </div>
+      <form id="new-patient-form">
+        <div class="modal-body">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="p-form-first-name">Jméno</label>
+              <input type="text" id="p-form-first-name" class="form-control" required placeholder="Jana">
+            </div>
+            <div class="form-group">
+              <label for="p-form-last-name">Příjmení</label>
+              <input type="text" id="p-form-last-name" class="form-control" required placeholder="Nováková">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="p-form-insurance-id">Rodné číslo (bez lomítka)</label>
+              <input type="text" id="p-form-insurance-id" class="form-control" required placeholder="7504181234">
+              <small style="color: var(--text-muted);">Unikátní identifikátor pojištěnce</small>
+            </div>
+            <div class="form-group">
+              <label for="p-form-birth-year">Rok narození</label>
+              <input type="number" id="p-form-birth-year" class="form-control" required placeholder="1975" min="1910" max="2026">
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="form-group">
+              <label for="p-form-phone">Telefonní číslo</label>
+              <input type="tel" id="p-form-phone" class="form-control" required placeholder="+420 777 123 456">
+            </div>
+            <div class="form-group">
+              <label for="p-form-insurance-code">Kód pojišťovny</label>
+              <select id="p-form-insurance-code" class="form-control">
+                <option value="111" selected>111 - VZP ČR</option>
+                <option value="201">201 - VoZP</option>
+                <option value="205">205 - ČPZP</option>
+                <option value="207">207 - OZP</option>
+                <option value="211">211 - ZPMV ČR</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="p-form-email">E-mail (volitelný)</label>
+            <input type="email" id="p-form-email" class="form-control" placeholder="novakova@email.cz">
+          </div>
+
+          <div class="form-group">
+            <label for="p-form-note">Zdravotní poznámka</label>
+            <textarea id="p-form-note" class="form-control" rows="2" placeholder="Alergie, chronická onemocnění, stálé medikace..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close>Storno</button>
+          <button type="submit" class="btn btn-primary">Uložit do kartotéky</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
