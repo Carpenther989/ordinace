@@ -37,6 +37,12 @@ Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokume
 
 ## 3. Nadcházející implementační fáze
 
+- [ ] **Proporcionální vykreslování rezervací v kalendáři (Realistický čas vs. 15min mřížka):**
+  - **Cíl:** Ponechat vizuální mřížku po 15minutových řádcích pro snadnou orientaci personálu, ale samotné bloky rezervací vykreslovat proporcionálně podle skutečné délky (např. 20minutová rezervace zabere přesně $\frac{20}{15}$ výšky buňky, nikoliv celé dva 15min bloky / 30 min).
+  - **Frontend (app.js & app.css):**
+    - Mřížka kalendáře poskytuje souřadnicový systém (výška 15min slotu např. $40\text{px}$, tj. $1\text{ minuta} = \frac{40}{15}\text{px}$).
+    - Rezervace jsou v rámci sloupce dne umístěny přesně podle počátečního času (`top`) a délky trvání (`height`).
+    - Zbylý prostor buňky (např. 10 minut z 15min slotu) zůstává vizuálně volný a klikatelný pro navazující rezervace.
 - [x] **Vizuál rezervace v kalendáři (jednotný blok):**
   - Sjednoceno zobrazení rezervací přesahujících do více časových bloků (např. 30, 45 nebo 60 minut). První buňka nese popisek (jméno, poznámka), navazující buňky jsou propojené bez oddělovačů rámečku (`slot-occupied-start`, `slot-occupied-cont`, `slot-occupied-end`).
 - [x] **Úprava ukazatele aktuálního času (časové osy):**

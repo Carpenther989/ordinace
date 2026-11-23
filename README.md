@@ -176,14 +176,19 @@ Dle zadání jsou kritickými místy návrhu:
 Tato sekce zachycuje architektonická a funkční rozhodnutí k otevřeným bodům ze zadání a bude průběžně doplňována o dohody z konzultací a cvičení.
 
 ### ADR-01: Délka jednoho termínu rezervace a časový rastr
-- **Kontext:** Klientka uvedla, že délka závisí „podle toho, co se dělá“. Není dořešeno, zda má mít diář pevnou mřížku (např. po 15 minutách), nebo zda má mít rezervace vlastní délku.
+- **Kontext:** Klientka uvedla, že délka závisí „podle toho, co se dělá“. Není dořešeno, zda má mít diář pevnou mřížku (např. po 15 minutách), nebo zda má mít rezervace vlastní délku, a jak přesně má být rezervace vizuálně vykreslena vůči rastru kalendáře.
 - **Rozhodnutí:**
   1. **Základní časová jednotka (5 minut):** Systém pracuje se základním časovým kvantem o kroku **5 minut** (nejmenší atomická jednotka pro maximální flexibilitu). Délka každé rezervace může být libovolným celočíselným násobkem 5 minut (např. 5, 10, 15, 20, 25, 30, 45, 60 minut).
-  2. **Tovární předvyplnění (15 minut):** V rezervačním formuláři pro recepci je z výroby nastavena výchozí předvyplněná hodnota 15 minut (běžná standardní kontrola).
-  3. **Možnost změny předvyplněné doby přímo uživatelem:** Systém explicitně umožňuje personálu (recepci / lékaři) tuto předvyplněnou hodnotu **přímo změnit v nastavení systému** (např. trvale přenastavit na 10, 20 či 30 minut) tak, aby rozhraní plně odpovídalo zvyklostem konkrétní ordinace.
-  4. **Ad-hoc úprava při zakládání:** Při zakládání konkrétního termínu má recepční možnost nabízenou délku jednorázově přepsat.
+  2. **Časový rastr mřížky (15 minut):** Mřížka kalendáře se pro přehlednost paní Věry vykresluje v 15minutových časových řádcích (07:00, 07:15, 07:30...).
+  3. **Vizuální věrnost rezervace skutečnému času (Proporcionální vykreslení):**
+     - Rezervace v kalendáři nezabírá celý pevný blok buněk po násobcích 15 minut (např. 20minutová rezervace nesmí zabírat dva celé 15minutové bloky, tj. 30 minut).
+     - Karta rezervace je v rámci časového sloupce dne vykreslena **proporcionálně podle své skutečné doby trvání a přesného času začátku** (např. přes CSS absolutní/relativní pozicování: výška karty odpovídá přesně délce rezervace v minutách a její horní odsazení odpovídá přesnému času začátku).
+     - Volná časová okna (např. zbývajících 10 minut po 20minutové schůzce začínající v 08:00) zůstávají vizuálně volná a klikatelná pro další rezervace.
+  4. **Tovární předvyplnění (15 minut):** V rezervačním formuláři pro recepci je z výroby nastavena výchozí předvyplněná hodnota 15 minut (běžná standardní kontrola).
+  5. **Možnost změny předvyplněné doby přímo uživatelem:** Systém explicitně umožňuje personálu (recepci / lékaři) tuto předvyplněnou hodnotu **přímo změnit v nastavení systému** (např. trvale přenastavit na 10, 20 či 30 minut) tak, aby rozhraní plně odpovídalo zvyklostem konkrétní ordinace.
+  6. **Ad-hoc úprava při zakládání:** Při zakládání konkrétního termínu má recepční možnost nabízenou délku jednorázově přepsat.
 - **Odůvodnění:**
-  Základní 5minutový rastr poskytuje lékařům flexibilitu pro krátké procedury (odběry, očkování, rychlé kontroly) i delší specializovaná vyšetření, aniž by docházelo k umělému blokování zbytečně dlouhých slotů. Možnost přímé uživatelské změny předvyplněné délky termínu dává personálu plnou kontrolu nad ergonomií systému a přizpůsobuje jej zvyklostem konkrétní praxe.
+  Základní 5minutový rastr poskytuje lékařům flexibilitu pro krátké procedury (odběry, očkování, rychlé kontroly) i delší specializovaná vyšetření, aniž by docházelo k umělému blokování zbytečně dlouhých slotů. Proporcionální vykreslení karet rezervací nad 15minutovou vodicí mřížkou dává personálu okamžitý a realistický přehled o skutečném vytížení ordinace, odstraňuje vizuální zkreslení délky schůzek a umožňuje efektivně využívat i kratší časová okna.
 
 ### ADR-02: Kdo zakládá rezervaci (Recepce vs. Pacient)
 - **Kontext:** Klientka nejprve řekla, že rezervace zadává výhradně recepce, ale následně zmínila možnost internetového objednávání pacientů.
@@ -673,3 +678,4 @@ dotnet test
 - **5. října 2026:** Požadavek na podporu světlého a tmavého režimu (Light & Dark mode) pro celou webovou aplikaci (ergonomie pro recepční i lékaře, zachování kontrastu stavových barev slotů).
 - **5. října 2026:** Revize ADR-01 (délka termínu a rastr diáře): Základní časová jednotka nastavena na 5 minut (flexibilní plánování v násobcích 5 min), v rezervačním dialogu pro paní Věru zůstává jako výchozí předvyplněná hodnota 15 minut.
 - **5. října 2026:** Uživatelská konfigurace výchozí délky termínu: Výchozí předvyplněnou dobu rezervace si může personál přímo v nastavení systému změnit podle svých preferencí (v násobcích 5 minut).
+- **23. listopadu 2026:** Upřesnění vizualizace rezervací v kalendáři (ADR-01 revize 2): Mřížka diáře si zachovává přehledný 15minutový vizuální rastr pro snadnou orientaci personálu. Rezervace jsou však vykreslovány proporcionálně podle své skutečné délky (např. 20minutová rezervace má vizuální výšku přesně 20 minut a nezabírá uměle celé dva 15minutové bloky / 30 minut). Zbývající čas v rámci bloku zůstává vizuálně volný pro další plánování.
