@@ -219,8 +219,8 @@ public class CalendarService : ICalendarService
                             if (!hasAbsence && !hasCollision)
                             {
                                 return new CalendarSlotDto(
-                                    slotCursor,
-                                    slotEnd,
+                                    DateTime.SpecifyKind(slotCursor, DateTimeKind.Unspecified),
+                                    DateTime.SpecifyKind(slotEnd, DateTimeKind.Unspecified),
                                     SlotState.Available,
                                     null,
                                     null,

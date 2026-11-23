@@ -218,13 +218,13 @@ function renderGridStructure(slots, mondayDate, duration) {
     // Time Column
     const timeCol = document.createElement('div');
     timeCol.className = 'time-cell';
-    timeCol.textContent = timeLabel;
+    timeCol.innerHTML = `<span>${timeLabel}</span>`;
     gridEl.appendChild(timeCol);
 
     // 5 Day Columns
     for (let dayIndex = 0; dayIndex < 5; dayIndex++) {
       const slotData = slots.find(s => {
-        const sTime = new Date(s.startTime);
+        const sTime = parseClinicDate(s.startTime);
         const dayDiff = Math.floor((sTime - mondayDate) / (1000 * 60 * 60 * 24));
         return dayDiff === dayIndex && sTime.getHours() === slotHour && sTime.getMinutes() === slotMinute;
       });
@@ -244,10 +244,44 @@ function renderGridStructure(slots, mondayDate, duration) {
             break;
           case 1: // Occupied
             cell.classList.add('slot-occupied');
-            cell.innerHTML = `
-              <div class="patient-name">👤 ${slotData.patientName || 'Objednáno'}</div>
-              <div class="slot-note">${slotData.reasonForVisit || 'Kontrola'}</div>
-            `;
+
+            // Check previous and next slot for contiguous appointment block
+            const prevMinutes = (slotIndex - 1) * duration;
+            const prevHour = startHour + Math.floor(prevMinutes / 60);
+            const prevMinute = prevMinutes % 60;
+            const prevSlot = slotIndex > 0 ? slots.find(s => {
+              const sTime = parseClinicDate(s.startTime);
+              const dayDiff = Math.floor((sTime - mondayDate) / (1000 * 60 * 60 * 24));
+              return dayDiff === dayIndex && sTime.getHours() === prevHour && sTime.getMinutes() === prevMinute;
+            }) : null;
+
+            const nextMinutes = (slotIndex + 1) * duration;
+            const nextHour = startHour + Math.floor(nextMinutes / 60);
+            const nextMinute = nextMinutes % 60;
+            const nextSlot = slotIndex < totalSlotsPerDay - 1 ? slots.find(s => {
+              const sTime = parseClinicDate(s.startTime);
+              const dayDiff = Math.floor((sTime - mondayDate) / (1000 * 60 * 60 * 24));
+              return dayDiff === dayIndex && sTime.getHours() === nextHour && sTime.getMinutes() === nextMinute;
+            }) : null;
+
+            const isContinuationFromPrev = prevSlot && prevSlot.appointmentId === slotData.appointmentId;
+            const continuesToNext = nextSlot && nextSlot.appointmentId === slotData.appointmentId;
+
+            if (isContinuationFromPrev) {
+              cell.classList.add('slot-occupied-cont');
+            } else {
+              cell.classList.add('slot-occupied-start');
+              cell.innerHTML = `
+                <div class="patient-name">👤 ${slotData.patientName || 'Objednáno'}</div>
+                <div class="slot-note">${slotData.reasonForVisit || 'Kontrola'}</div>
+              `;
+            }
+
+            if (!continuesToNext) {
+              cell.classList.add('slot-occupied-end');
+            }
+
+            cell.title = `Rezervace: ${slotData.patientName || 'Objednáno'} (${slotData.reasonForVisit || 'Kontrola'})`;
             cell.addEventListener('click', () => openAppointmentDetails(slotData.appointmentId));
             break;
           case 2: // OutsideWorkingHours
@@ -263,6 +297,68 @@ function renderGridStructure(slots, mondayDate, duration) {
       }
 
       gridEl.appendChild(cell);
+    }
+  }
+
+  // 3. Render current time indicator if current week is displayed
+  renderTimelineIndicator(gridEl, mondayDate, startHour, endHour);
+}
+
+function renderTimelineIndicator(gridEl, mondayDate, startHour, endHour) {
+  const now = new Date();
+  
+  // Calculate day difference from Monday (0: Mon, 1: Tue, ..., 4: Fri)
+  const dayStart = new Date(mondayDate);
+  dayStart.setHours(0, 0, 0, 0);
+  const nowDayStart = new Date(now);
+  nowDayStart.setHours(0, 0, 0, 0);
+
+  const diffDays = Math.round((nowDayStart - dayStart) / (1000 * 60 * 60 * 24));
+  
+  // Only show if viewed week is the current week and today is Monday - Friday
+  if (diffDays >= 0 && diffDays < 5) {
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+
+    // Only if within display range (e.g., 07:00 to 18:00)
+    if (currentHour >= startHour && currentHour < endHour) {
+      const minutesFromStart = (currentHour - startHour) * 60 + currentMinute;
+      const totalMinutes = (endHour - startHour) * 60;
+      const percent = minutesFromStart / totalMinutes;
+
+      // Calculate pixel top relative to header
+      requestAnimationFrame(() => {
+        const header = gridEl.querySelector('.grid-header');
+        const headerHeight = header ? header.offsetHeight : 40;
+        const totalHeight = gridEl.offsetHeight - headerHeight;
+        const topPx = headerHeight + (percent * totalHeight);
+
+        // Remove any existing timeline
+        gridEl.querySelectorAll('.timeline-indicator, .timeline-col-highlight').forEach(el => el.remove());
+
+        // Highlight column for today
+        const colWidth = (gridEl.offsetWidth - 80) / 5;
+        const colLeft = 80 + (diffDays * colWidth);
+        const colHighlight = document.createElement('div');
+        colHighlight.className = 'timeline-col-highlight';
+        colHighlight.style.left = `${colLeft}px`;
+        colHighlight.style.width = `${colWidth}px`;
+        colHighlight.style.top = `${headerHeight}px`;
+        gridEl.appendChild(colHighlight);
+
+        // Timeline line
+        const timeline = document.createElement('div');
+        timeline.className = 'timeline-indicator';
+        timeline.style.top = `${topPx}px`;
+
+        const timeStr = `${String(currentHour).padStart(2, '0')}:${String(currentMinute).padStart(2, '0')}`;
+        const badge = document.createElement('div');
+        badge.className = 'timeline-badge';
+        badge.textContent = timeStr;
+        timeline.appendChild(badge);
+
+        gridEl.appendChild(timeline);
+      });
     }
   }
 }
@@ -290,7 +386,7 @@ function openBookingModal(startIso) {
   document.getElementById('app-form-doctor-id').value = state.selectedDoctorId;
 
   // Format datetime-local
-  const dt = new Date(startIso);
+  const dt = parseClinicDate(startIso);
   const localIso = formatForDateTimeLocal(dt);
   document.getElementById('app-form-start').value = localIso;
   document.getElementById('app-form-duration').value = state.defaultDuration;
@@ -436,7 +532,7 @@ function setupEventListeners() {
     const duration = parseInt(document.getElementById('app-form-duration').value, 10);
     const reason = document.getElementById('app-form-reason').value;
 
-    const startDate = new Date(startStr);
+    const startDate = parseClinicDate(startStr);
     const endDate = new Date(startDate.getTime() + duration * 60000);
 
     try {
@@ -446,8 +542,8 @@ function setupEventListeners() {
         body: JSON.stringify({
           doctorId,
           patientId,
-          startTime: startDate.toISOString(),
-          endTime: endDate.toISOString(),
+          startTime: formatLocalDateTimeLocal(startDate),
+          endTime: formatLocalDateTimeLocal(endDate),
           reasonForVisit: reason
         })
       });
@@ -559,7 +655,7 @@ function setupEventListeners() {
 
       const resultBox = document.getElementById('nearest-result-box');
       const resultText = document.getElementById('nearest-result-text');
-      resultText.textContent = `${formatDateTimeCzech(new Date(slot.startTime))} (${duration} min)`;
+      resultText.textContent = `${formatDateTimeCzech(slot.startTime)} (${duration} min)`;
       resultBox.style.display = 'block';
       document.getElementById('btn-book-nearest').style.display = 'inline-flex';
     } catch (err) {
@@ -625,8 +721,10 @@ function setupEventListeners() {
   document.getElementById('absence-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const doctorId = document.getElementById('absence-doctor').value;
-    const startTime = new Date(document.getElementById('absence-start').value).toISOString();
-    const endTime = new Date(document.getElementById('absence-end').value).toISOString();
+    const startDt = parseClinicDate(document.getElementById('absence-start').value);
+    const endDt = parseClinicDate(document.getElementById('absence-end').value);
+    const startTime = formatLocalDateTimeLocal(startDt);
+    const endTime = formatLocalDateTimeLocal(endDt);
     const reason = document.getElementById('absence-reason').value;
 
     try {
@@ -883,23 +981,58 @@ function initSettings() {
 }
 
 // --- Helpers ---
+function parseClinicDate(val) {
+  if (!val) return new Date();
+  if (val instanceof Date) return val;
+  // If string does not have timezone offset and is ISO like '2026-11-10T08:00:00'
+  if (typeof val === 'string' && val.includes('T') && !val.endsWith('Z') && !val.includes('+')) {
+    const parts = val.split(/[-T:]/);
+    if (parts.length >= 5) {
+      return new Date(
+        parseInt(parts[0], 10),
+        parseInt(parts[1], 10) - 1,
+        parseInt(parts[2], 10),
+        parseInt(parts[3], 10),
+        parseInt(parts[4], 10),
+        parts[5] ? parseInt(parts[5], 10) : 0
+      );
+    }
+  }
+  return new Date(val);
+}
+
 function formatForDateTimeLocal(d) {
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  const hours = String(d.getHours()).padStart(2, '0');
-  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const dt = parseClinicDate(d);
+  const year = dt.getFullYear();
+  const month = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  const hours = String(dt.getHours()).padStart(2, '0');
+  const minutes = String(dt.getMinutes()).padStart(2, '0');
   return `${year}-${month}-${day}T${hours}:${minutes}`;
 }
 
+function formatLocalDateTimeLocal(d) {
+  const dt = parseClinicDate(d);
+  const year = dt.getFullYear();
+  const month = String(dt.getMonth() + 1).padStart(2, '0');
+  const day = String(dt.getDate()).padStart(2, '0');
+  const hours = String(dt.getHours()).padStart(2, '0');
+  const minutes = String(dt.getMinutes()).padStart(2, '0');
+  const seconds = String(dt.getSeconds()).padStart(2, '0');
+  return `${year}-${month}-${day}T${hours}:${minutes}:${seconds}`;
+}
+
 function formatDateCzech(d) {
-  return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()}`;
+  const dt = parseClinicDate(d);
+  return `${dt.getDate()}. ${dt.getMonth() + 1}. ${dt.getFullYear()}`;
 }
 
 function formatTimeOnly(d) {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const dt = parseClinicDate(d);
+  return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
 }
 
 function formatDateTimeCzech(d) {
-  return `${d.getDate()}. ${d.getMonth() + 1}. ${d.getFullYear()} ${formatTimeOnly(d)}`;
+  const dt = parseClinicDate(d);
+  return `${dt.getDate()}. ${dt.getMonth() + 1}. ${dt.getFullYear()} ${formatTimeOnly(dt)}`;
 }

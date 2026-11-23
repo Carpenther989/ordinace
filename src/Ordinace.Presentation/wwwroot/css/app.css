@@ -432,6 +432,45 @@ main.main-content {
   display: grid;
   grid-template-columns: 80px repeat(5, minmax(180px, 1fr));
   min-width: 980px;
+  position: relative;
+}
+
+/* Current Time Indicator / Timeline */
+.timeline-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--danger);
+  z-index: 20;
+  pointer-events: none;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.6);
+}
+
+.timeline-badge {
+  position: absolute;
+  left: 4px;
+  top: -10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: var(--radius-full);
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 4px rgba(239, 68, 68, 0.3);
+  white-space: nowrap;
+}
+
+.timeline-col-highlight {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(37, 99, 235, 0.03);
+  pointer-events: none;
+  z-index: 1;
+  border-left: 1px dashed rgba(37, 99, 235, 0.25);
+  border-right: 1px dashed rgba(37, 99, 235, 0.25);
 }
 
 .grid-header {
@@ -452,14 +491,26 @@ main.main-content {
 }
 
 .time-cell {
-  padding: 0.5rem;
-  text-align: center;
+  padding: 0 0.625rem 0 0.25rem;
+  text-align: right;
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
   border-right: 1px solid var(--border-color);
   border-bottom: 1px solid var(--border-subtle);
   background: var(--border-subtle);
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  position: relative;
+}
+
+.time-cell span {
+  display: inline-block;
+  transform: translateY(-50%);
+  line-height: 1;
+  background: var(--border-subtle);
+  padding: 0 2px;
 }
 
 .slot-cell {
@@ -472,13 +523,12 @@ main.main-content {
   justify-content: center;
   font-size: 0.75rem;
   cursor: pointer;
-  transition: var(--transition);
+  transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.15s ease, background 0.15s ease;
   position: relative;
 }
 
 .slot-cell:hover {
-  transform: scale(0.995);
-  filter: brightness(0.97);
+  z-index: 4;
 }
 
 .slot-available {
@@ -488,7 +538,8 @@ main.main-content {
 
 .slot-available:hover {
   background: var(--primary-subtle);
-  border-color: var(--primary);
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.15), inset 0 0 0 1.5px var(--primary);
+  transform: translateY(-1px);
 }
 
 .slot-occupied {
@@ -496,6 +547,37 @@ main.main-content {
   border-left: 4px solid var(--slot-occupied-border);
   color: var(--slot-occupied-text);
   font-weight: 600;
+  position: relative;
+}
+
+.slot-occupied:hover {
+  box-shadow: 0 6px 14px rgba(30, 64, 175, 0.2);
+  filter: brightness(1.02);
+  transform: translateY(-1px);
+  z-index: 5;
+}
+
+.slot-occupied.slot-occupied-cont {
+  border-top: none;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  box-shadow: none;
+}
+
+.slot-occupied:not(.slot-occupied-end) {
+  border-bottom: none;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.slot-occupied.slot-occupied-start {
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+}
+
+.slot-occupied.slot-occupied-end {
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
 }
 
 .slot-occupied .patient-name {

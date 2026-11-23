@@ -135,4 +135,31 @@ public class AppointmentValidationTests
         Assert.True(isValid);
         Assert.Null(error);
     }
+
+    [Fact]
+    public void ValidateAppointmentTime_AcceptsAfternoonSlot_DoctorEvaNovotna()
+    {
+        var doctorId = Guid.NewGuid();
+        // MUDr. Eva Novotná: Pondělí 13:00 - 18:00
+        var workingHours = new List<DoctorWorkingHours>
+        {
+            new()
+            {
+                DoctorId = doctorId,
+                DayOfWeek = 1,
+                StartTime = new TimeOnly(13, 0),
+                EndTime = new TimeOnly(18, 0),
+                ValidFrom = new DateOnly(2026, 1, 1)
+            }
+        };
+
+        // Monday 2026-11-09 13:15 - 13:30 (valid 15-minute afternoon slot)
+        var start = new DateTime(2026, 11, 9, 13, 15, 0);
+        var end = new DateTime(2026, 11, 9, 13, 30, 0);
+
+        var (isValid, error) = DoctorWorkingHoursValidator.ValidateAppointmentTime(start, end, workingHours, Array.Empty<DoctorAbsence>());
+
+        Assert.True(isValid);
+        Assert.Null(error);
+    }
 }

@@ -16,7 +16,7 @@ public class CalendarController : ControllerBase
     }
 
     [HttpGet("slots")]
-    public async Task<ActionResult<List<CalendarSlotDto>>> GetWeeklySlots(
+    public async Task<ActionResult> GetWeeklySlots(
         [FromQuery] Guid doctorId,
         [FromQuery] DateOnly? weekStartDate,
         [FromQuery] int slotDurationMinutes = 15,
@@ -28,7 +28,17 @@ public class CalendarController : ControllerBase
         var monday = startDate.AddDays(-diff);
 
         var slots = await _calendarService.GetWeeklyCalendarSlotsAsync(doctorId, monday, slotDurationMinutes, ct);
-        return Ok(slots);
+        var formattedSlots = slots.Select(s => new
+        {
+            startTime = s.StartTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            endTime = s.EndTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            state = s.State,
+            appointmentId = s.AppointmentId,
+            patientName = s.PatientName,
+            patientPhone = s.PatientPhone,
+            reasonForVisit = s.ReasonForVisit
+        });
+        return Ok(formattedSlots);
     }
 
     [HttpGet("nearest")]
@@ -40,6 +50,25 @@ public class CalendarController : ControllerBase
         CancellationToken ct = default)
     {
         var from = fromDateTime ?? DateTime.Now;
+        // In Docker container, system time might be UTC while clinic schedules are in Prague local time (UTC+1)
+        try
+        {
+            var pragueTz = TimeZoneInfo.FindSystemTimeZoneById("Central European Standard Time");
+            from = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, pragueTz);
+        }
+        catch
+        {
+            try
+            {
+                var pragueTz = TimeZoneInfo.FindSystemTimeZoneById("Europe/Prague");
+                from = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, pragueTz);
+            }
+            catch
+            {
+                from = fromDateTime ?? DateTime.Now;
+            }
+        }
+        if (fromDateTime.HasValue) from = fromDateTime.Value;
         var slot = await _calendarService.FindNearestAvailableSlotAsync(doctorId, from, durationMinutes, morningOnly, ct);
 
         if (slot == null)
@@ -47,6 +76,16 @@ public class CalendarController : ControllerBase
             return NotFound("V následujících 30 dnech nebyl nalezen žádný volný termín odpovídající zadaným kritériím.");
         }
 
-        return Ok(slot);
+        // Return ISO formatted string with Kind=Unspecified to avoid timezone offset shifts in browser
+        return Ok(new
+        {
+            startTime = slot.StartTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            endTime = slot.EndTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+            state = slot.State,
+            appointmentId = slot.AppointmentId,
+            patientName = slot.PatientName,
+            patientPhone = slot.PatientPhone,
+            reasonForVisit = slot.ReasonForVisit
+        });
     }
 }

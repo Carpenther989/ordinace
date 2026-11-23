@@ -5,6 +5,9 @@ using Ordinace.Application.Services;
 using Ordinace.Persistence;
 using Ordinace.Persistence.Repositories;
 
+// Enable legacy timestamp behavior so Npgsql allows local/unspecified DateTimes without forcing UTC
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.

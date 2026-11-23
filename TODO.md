@@ -37,6 +37,19 @@ Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokume
 
 ## 3. Nadcházející implementační fáze
 
+- [x] **Vizuál rezervace v kalendáři (jednotný blok):**
+  - Sjednoceno zobrazení rezervací přesahujících do více časových bloků (např. 30, 45 nebo 60 minut). První buňka nese popisek (jméno, poznámka), navazující buňky jsou propojené bez oddělovačů rámečku (`slot-occupied-start`, `slot-occupied-cont`, `slot-occupied-end`).
+- [x] **Úprava ukazatele aktuálního času (časové osy):**
+  - Červená časová osa zachována přes celou šířku kalendáře (`left: 0; right: 0;`).
+  - Popisky časového rastru v levém sloupci zarovnány doprava (`text-align: right; padding-right: 0.625rem;`).
+  - Časový štítek zkompaktněn (zobrazen samotný čas bez předpony „Teď: “) a ukotven na levý okraj (`left: 4px;`). Tím je zaručeno, že se štítek nepřekrývá s hodinovými popisky ani s rezervacemi ve sloupcích dnů.
+- [x] **Oprava rezervace schůzek (doktorka Eva Novotná / odpolední ordinační hodiny):**
+  - **Příčina vyřešena:** Formulář `appointment-form` a `absence-form` odesílaly data pomocí `toISOString()`, což posouvalo lokální čas do UTC (např. 13:15 se změnilo na 12:15 UTC v zimním čase, což spadalo mimo ordinační hodiny 13:00–18:00).
+  - **Oprava:** Zavedena funkce `formatLocalDateTimeLocal(date)` pro zachování lokálního nemocničního času (ISO formát bez UTC posunu: `YYYY-MM-DDTHH:mm:ss`), aktualizováno odesílání rezervací i absencí a doplněn integrační/jednotkový test `ValidateAppointmentTime_AcceptsAfternoonSlot_DoctorEvaNovotna`.
+- [x] **Oprava zobrazování rezervací v kalendáři a Dockeru (Timezone & DataSeeder):**
+  - Sjednoceny datové typy v PostgreSQL schématu na `timestamp without time zone`, aby se eliminovaly nežádoucí UTC konverze při dotazování slotů diáře.
+  - V [DataSeeder.cs](file:///u:/PPRO/Ordinace/src/Ordinace.Persistence/DataSeeder.cs) implementována metoda `SeedSampleAppointmentsAsync`, která automaticky generuje realistické plánované rezervace pro všechny tři lékaře (MUDr. Hrubá, MUDr. Svoboda, MUDr. Novotná) na aktuální týden.
+  - Všechny xUnit testy (27/27) procházejí v rámci Docker multi-stage buildu a kalendář v prohlížeči zobrazuje obsazené termíny (modré bloky s jmény a důvody návštěvy).
 - [x] **Git commit dokumentace:** Schválení a uložení aktualizované dokumentace do Gitu.
 - [x] **Příprava projektového skeletu a kompletní implementace:**
   - [x] Konfigurace Docker Compose (`docker-compose.yml`) s PostgreSQL databází a multi-stage `Dockerfile`.

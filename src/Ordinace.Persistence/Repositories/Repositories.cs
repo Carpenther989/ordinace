@@ -100,10 +100,16 @@ public class DoctorRepository : IDoctorRepository
             .ToListAsync(ct);
     }
 
+    private static DateTime ToLocalClinicKind(DateTime dt) =>
+        DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+
     public Task<List<DoctorAbsence>> GetAbsencesByDoctorAsync(Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default)
     {
+        var fromUtc = ToLocalClinicKind(from);
+        var toUtc = ToLocalClinicKind(to);
+
         return _db.DoctorAbsences
-            .Where(a => a.DoctorId == doctorId && a.StartTime < to && a.EndTime > from)
+            .Where(a => a.DoctorId == doctorId && a.StartTime < toUtc && a.EndTime > fromUtc)
             .OrderBy(a => a.StartTime)
             .ToListAsync(ct);
     }
@@ -143,6 +149,9 @@ public class AppointmentRepository : IAppointmentRepository
         _db = db;
     }
 
+    private static DateTime ToLocalClinicKind(DateTime dt) =>
+        DateTime.SpecifyKind(dt, DateTimeKind.Unspecified);
+
     public Task<Appointment?> GetByIdAsync(Guid id, CancellationToken ct = default)
     {
         return _db.Appointments.FirstOrDefaultAsync(a => a.Id == id, ct);
@@ -166,36 +175,45 @@ public class AppointmentRepository : IAppointmentRepository
         Guid? excludeAppointmentId = null,
         CancellationToken ct = default)
     {
+        var startUtc = ToLocalClinicKind(startTime);
+        var endUtc = ToLocalClinicKind(endTime);
+
         // Half-open interval intersection: start < endTime && end > startTime
         return _db.Appointments
             .Where(a => a.DoctorId == doctorId &&
                         a.Status == AppointmentStatus.Planned &&
                         (!excludeAppointmentId.HasValue || a.Id != excludeAppointmentId.Value) &&
-                        a.StartTime < endTime &&
-                        a.EndTime > startTime)
+                        a.StartTime < endUtc &&
+                        a.EndTime > startUtc)
             .ToListAsync(ct);
     }
 
     public Task<List<Appointment>> GetAppointmentsForCalendarAsync(Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default)
     {
+        var fromUtc = ToLocalClinicKind(from);
+        var toUtc = ToLocalClinicKind(to);
+
         return _db.Appointments
             .Include(a => a.Patient)
             .Include(a => a.Doctor)
             .Include(a => a.Procedures)
                 .ThenInclude(p => p.Procedure)
-            .Where(a => a.DoctorId == doctorId && a.StartTime < to && a.EndTime > from)
+            .Where(a => a.DoctorId == doctorId && a.StartTime < toUtc && a.EndTime > fromUtc)
             .OrderBy(a => a.StartTime)
             .ToListAsync(ct);
     }
 
     public Task<List<Appointment>> GetDoctorAppointmentsInIntervalAsync(Guid doctorId, DateTime from, DateTime to, CancellationToken ct = default)
     {
+        var fromUtc = ToLocalClinicKind(from);
+        var toUtc = ToLocalClinicKind(to);
+
         return _db.Appointments
             .Include(a => a.Patient)
             .Where(a => a.DoctorId == doctorId &&
                         a.Status == AppointmentStatus.Planned &&
-                        a.StartTime < to &&
-                        a.EndTime > from)
+                        a.StartTime < toUtc &&
+                        a.EndTime > fromUtc)
             .OrderBy(a => a.StartTime)
             .ToListAsync(ct);
     }

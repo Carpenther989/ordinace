@@ -23,6 +23,18 @@ public class OrdinaceDbContext : DbContext
     {
         base.OnModelCreating(modelBuilder);
 
+        // Configure all DateTime properties to timestamp without time zone for local clinic timestamps
+        foreach (var entityType in modelBuilder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTime) || property.ClrType == typeof(DateTime?))
+                {
+                    property.SetColumnType("timestamp without time zone");
+                }
+            }
+        }
+
         // Workplace
         modelBuilder.Entity<Workplace>(entity =>
         {

@@ -197,7 +197,225 @@ public static class DataSeeder
 
             await db.CancelledAppointments.AddRangeAsync(cancelledList);
             await db.SaveChangesAsync();
+
+            // 6. Seed sample planned appointments for the current and surrounding weeks
+            await SeedSampleAppointmentsAsync(db);
         }
+        else if (!await db.Appointments.AnyAsync())
+        {
+            await SeedSampleAppointmentsAsync(db);
+        }
+    }
+
+    private static async Task SeedSampleAppointmentsAsync(OrdinaceDbContext db)
+    {
+        var doctors = await db.Doctors.ToListAsync();
+        if (doctors.Count == 0) return;
+
+        var hruba = doctors.FirstOrDefault(d => d.LastName == "Hrubá") ?? doctors[0];
+        var svoboda = doctors.FirstOrDefault(d => d.LastName == "Svoboda") ?? doctors[0];
+        var novotna = doctors.FirstOrDefault(d => d.LastName == "Novotná") ?? doctors[0];
+
+        var samplePatients = await db.Patients.Take(15).ToListAsync();
+        if (samplePatients.Count == 0) return;
+
+        var defaultWorkplace = await db.Workplaces.FirstOrDefaultAsync();
+        var defaultWorkplaceId = defaultWorkplace?.Id ?? Guid.Parse("11111111-1111-1111-1111-111111111111");
+
+        // Calculate Monday of the current week (Europe/Prague local time)
+        var today = DateTime.Today;
+        int diff = (7 + (int)today.DayOfWeek - (int)DayOfWeek.Monday) % 7;
+        var monday = today.AddDays(-diff);
+
+        var appointments = new List<Appointment>
+        {
+            // --- Pondělí ---
+            // MUDr. Jana Hrubá (ordinuje 07:30 - 13:00)
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[0].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddHours(8).AddMinutes(0),
+                EndTime = monday.AddHours(8).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Pravidelná kontrola tlaku",
+                CreatedAt = DateTime.Now.AddDays(-3)
+            },
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[1].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddHours(9).AddMinutes(15),
+                EndTime = monday.AddHours(9).AddMinutes(45),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Předoperační vyšetření",
+                CreatedAt = DateTime.Now.AddDays(-2)
+            },
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[2].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddHours(10).AddMinutes(30),
+                EndTime = monday.AddHours(11).AddMinutes(0),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Bolest zad – vyšetření",
+                CreatedAt = DateTime.Now.AddDays(-1)
+            },
+
+            // MUDr. Eva Novotná (ordinuje 13:00 - 18:00)
+            new()
+            {
+                DoctorId = novotna.Id,
+                PatientId = samplePatients[3].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddHours(13).AddMinutes(30),
+                EndTime = monday.AddHours(14).AddMinutes(0),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Očkování proti tetanu",
+                CreatedAt = DateTime.Now.AddDays(-4)
+            },
+            new()
+            {
+                DoctorId = novotna.Id,
+                PatientId = samplePatients[4].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddHours(15).AddMinutes(0),
+                EndTime = monday.AddHours(15).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Konzultace krevních testů",
+                CreatedAt = DateTime.Now.AddDays(-2)
+            },
+
+            // --- Úterý ---
+            // MUDr. Petr Svoboda (ordinuje 08:00 - 15:00)
+            new()
+            {
+                DoctorId = svoboda.Id,
+                PatientId = samplePatients[5].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(1).AddHours(8).AddMinutes(30),
+                EndTime = monday.AddDays(1).AddHours(9).AddMinutes(0),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Preventivní prohlídka",
+                CreatedAt = DateTime.Now.AddDays(-5)
+            },
+            new()
+            {
+                DoctorId = svoboda.Id,
+                PatientId = samplePatients[6].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(1).AddHours(10).AddMinutes(0),
+                EndTime = monday.AddDays(1).AddHours(10).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Kontrola po viróze",
+                CreatedAt = DateTime.Now.AddDays(-1)
+            },
+            new()
+            {
+                DoctorId = svoboda.Id,
+                PatientId = samplePatients[7].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(1).AddHours(11).AddMinutes(30),
+                EndTime = monday.AddDays(1).AddHours(12).AddMinutes(0),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "EKG a vyšetření",
+                CreatedAt = DateTime.Now.AddDays(-3)
+            },
+
+            // --- Středa ---
+            // MUDr. Jana Hrubá (07:30 - 13:00)
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[8].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(2).AddHours(8).AddMinutes(0),
+                EndTime = monday.AddDays(2).AddHours(8).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Odběr krve a glykémie",
+                CreatedAt = DateTime.Now.AddDays(-2)
+            },
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[9].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(2).AddHours(9).AddMinutes(30),
+                EndTime = monday.AddDays(2).AddHours(10).AddMinutes(0),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Akutní nachlazení",
+                CreatedAt = DateTime.Now.AddDays(-1)
+            },
+
+            // MUDr. Eva Novotná (13:00 - 18:00)
+            new()
+            {
+                DoctorId = novotna.Id,
+                PatientId = samplePatients[10].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(2).AddHours(14).AddMinutes(0),
+                EndTime = monday.AddDays(2).AddHours(14).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Pravidelná kontrola diabetu",
+                CreatedAt = DateTime.Now.AddDays(-3)
+            },
+
+            // --- Čtvrtek ---
+            // MUDr. Petr Svoboda (08:00 - 15:00)
+            new()
+            {
+                DoctorId = svoboda.Id,
+                PatientId = samplePatients[11].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(3).AddHours(9).AddMinutes(0),
+                EndTime = monday.AddDays(3).AddHours(9).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Kontrola cholesterolu",
+                CreatedAt = DateTime.Now.AddDays(-4)
+            },
+            new()
+            {
+                DoctorId = svoboda.Id,
+                PatientId = samplePatients[12].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(3).AddHours(13).AddMinutes(0),
+                EndTime = monday.AddDays(3).AddHours(13).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Potvrzení na řidičský průkaz",
+                CreatedAt = DateTime.Now.AddDays(-2)
+            },
+
+            // --- Pátek ---
+            // MUDr. Jana Hrubá (07:30 - 12:30)
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[13].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(4).AddHours(8).AddMinutes(15),
+                EndTime = monday.AddDays(4).AddHours(8).AddMinutes(45),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Převaz rány po úrazu",
+                CreatedAt = DateTime.Now.AddDays(-1)
+            },
+            new()
+            {
+                DoctorId = hruba.Id,
+                PatientId = samplePatients[14].Id,
+                WorkplaceId = defaultWorkplaceId,
+                StartTime = monday.AddDays(4).AddHours(10).AddMinutes(0),
+                EndTime = monday.AddDays(4).AddHours(10).AddMinutes(30),
+                Status = AppointmentStatus.Planned,
+                ReasonForVisit = "Konzultace medikace",
+                CreatedAt = DateTime.Now.AddDays(-2)
+            }
+        };
+
+        await db.Appointments.AddRangeAsync(appointments);
+        await db.SaveChangesAsync();
     }
 
     private static string GenerateValidInsuranceId(int year, int month, int day, bool isFemale, HashSet<string> used, Random random)
