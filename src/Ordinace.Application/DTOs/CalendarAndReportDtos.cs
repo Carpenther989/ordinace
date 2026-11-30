@@ -8,6 +8,15 @@ public enum SlotState
     DoctorAbsent = 3
 }
 
+public record CalendarAppointmentItemDto(
+    Guid AppointmentId,
+    DateTime StartTime,
+    DateTime EndTime,
+    string PatientName,
+    string PatientPhone,
+    string? ReasonForVisit
+);
+
 public record CalendarSlotDto(
     DateTime StartTime,
     DateTime EndTime,
@@ -15,7 +24,10 @@ public record CalendarSlotDto(
     Guid? AppointmentId,
     string? PatientName,
     string? PatientPhone,
-    string? ReasonForVisit
+    string? ReasonForVisit,
+    DateTime? AppointmentStartTime = null,
+    DateTime? AppointmentEndTime = null,
+    List<CalendarAppointmentItemDto>? Appointments = null
 );
 
 public record MonthlyReportDto(

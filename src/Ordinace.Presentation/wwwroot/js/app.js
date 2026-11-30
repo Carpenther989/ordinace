@@ -1,4 +1,4 @@
-// Ordinace Na Vyhlídce – Client Application
+﻿// Ordinace Na Vyhlídce – Client Application
 const API_BASE = '/api';
 
 const state = {
@@ -208,6 +208,7 @@ function renderGridStructure(slots, mondayDate, duration) {
   const startHour = 7;
   const endHour = 18;
   const totalSlotsPerDay = Math.floor(((endHour - startHour) * 60) / duration);
+  const appointmentsMap = new Map();
 
   for (let slotIndex = 0; slotIndex < totalSlotsPerDay; slotIndex++) {
     const minutesFromDayStart = slotIndex * duration;
@@ -242,47 +243,59 @@ function renderGridStructure(slots, mondayDate, duration) {
             cell.title = `Volný termín (${timeLabel}) - klikněte pro objednání`;
             cell.addEventListener('click', () => openBookingModal(slotData.startTime));
             break;
-          case 1: // Occupied
-            cell.classList.add('slot-occupied');
+          case 1: // Occupied (proportional cards rendered on top; remaining free 5-min gaps stay clickable)
+            {
+              const slotApps = (slotData.appointments && slotData.appointments.length > 0)
+                ? slotData.appointments
+                : (slotData.appointmentId ? [{
+                    appointmentId: slotData.appointmentId,
+                    startTime: slotData.appointmentStartTime || slotData.startTime,
+                    endTime: slotData.appointmentEndTime || slotData.endTime,
+                    patientName: slotData.patientName,
+                    reasonForVisit: slotData.reasonForVisit
+                  }] : []);
 
-            // Check previous and next slot for contiguous appointment block
-            const prevMinutes = (slotIndex - 1) * duration;
-            const prevHour = startHour + Math.floor(prevMinutes / 60);
-            const prevMinute = prevMinutes % 60;
-            const prevSlot = slotIndex > 0 ? slots.find(s => {
-              const sTime = parseClinicDate(s.startTime);
-              const dayDiff = Math.floor((sTime - mondayDate) / (1000 * 60 * 60 * 24));
-              return dayDiff === dayIndex && sTime.getHours() === prevHour && sTime.getMinutes() === prevMinute;
-            }) : null;
+              for (const app of slotApps) {
+                if (app.appointmentId && !appointmentsMap.has(app.appointmentId)) {
+                  appointmentsMap.set(app.appointmentId, {
+                    appointmentId: app.appointmentId,
+                    dayIndex,
+                    appointmentStartTime: app.startTime,
+                    appointmentEndTime: app.endTime,
+                    patientName: app.patientName,
+                    reasonForVisit: app.reasonForVisit
+                  });
+                }
+              }
 
-            const nextMinutes = (slotIndex + 1) * duration;
-            const nextHour = startHour + Math.floor(nextMinutes / 60);
-            const nextMinute = nextMinutes % 60;
-            const nextSlot = slotIndex < totalSlotsPerDay - 1 ? slots.find(s => {
-              const sTime = parseClinicDate(s.startTime);
-              const dayDiff = Math.floor((sTime - mondayDate) / (1000 * 60 * 60 * 24));
-              return dayDiff === dayIndex && sTime.getHours() === nextHour && sTime.getMinutes() === nextMinute;
-            }) : null;
+              cell.classList.add('slot-available');
 
-            const isContinuationFromPrev = prevSlot && prevSlot.appointmentId === slotData.appointmentId;
-            const continuesToNext = nextSlot && nextSlot.appointmentId === slotData.appointmentId;
+              // Find the first free 5-minute time point inside [slotStart, slotEnd)
+              const slotStart = parseClinicDate(slotData.startTime);
+              const slotEnd = parseClinicDate(slotData.endTime);
+              let firstFreeTime = null;
+              for (let t = new Date(slotStart); t < slotEnd; t = new Date(t.getTime() + 5 * 60000)) {
+                const tEnd = new Date(t.getTime() + 5 * 60000);
+                const isCovered = slotApps.some(a => {
+                  const aStart = parseClinicDate(a.startTime);
+                  const aEnd = parseClinicDate(a.endTime);
+                  return t < aEnd && tEnd > aStart;
+                });
+                if (!isCovered) {
+                  firstFreeTime = t;
+                  break;
+                }
+              }
 
-            if (isContinuationFromPrev) {
-              cell.classList.add('slot-occupied-cont');
-            } else {
-              cell.classList.add('slot-occupied-start');
-              cell.innerHTML = `
-                <div class="patient-name">👤 ${slotData.patientName || 'Objednáno'}</div>
-                <div class="slot-note">${slotData.reasonForVisit || 'Kontrola'}</div>
-              `;
+              if (firstFreeTime) {
+                const freeStartStr = formatLocalDateTimeLocal(firstFreeTime);
+                const freeLabel = `${String(firstFreeTime.getHours()).padStart(2, '0')}:${String(firstFreeTime.getMinutes()).padStart(2, '0')}`;
+                cell.title = `Volný termín (${freeLabel}) - klikněte pro objednání`;
+                cell.addEventListener('click', () => openBookingModal(freeStartStr));
+              } else {
+                cell.title = `Rezervace: ${slotData.patientName || 'Objednáno'} (${slotData.reasonForVisit || 'Kontrola'})`;
+              }
             }
-
-            if (!continuesToNext) {
-              cell.classList.add('slot-occupied-end');
-            }
-
-            cell.title = `Rezervace: ${slotData.patientName || 'Objednáno'} (${slotData.reasonForVisit || 'Kontrola'})`;
-            cell.addEventListener('click', () => openAppointmentDetails(slotData.appointmentId));
             break;
           case 2: // OutsideWorkingHours
             cell.classList.add('slot-outside');
@@ -301,7 +314,61 @@ function renderGridStructure(slots, mondayDate, duration) {
   }
 
   // 3. Render current time indicator if current week is displayed
+  renderAppointmentCards(gridEl, appointmentsMap, startHour, endHour);
   renderTimelineIndicator(gridEl, mondayDate, startHour, endHour);
+}
+
+function renderAppointmentCards(gridEl, appointmentsMap, startHour, endHour) {
+  if (appointmentsMap.size === 0) return;
+
+  requestAnimationFrame(() => {
+    gridEl.querySelectorAll('.appointment-card').forEach(el => el.remove());
+
+    const header = gridEl.querySelector('.grid-header');
+    const headerHeight = header ? header.offsetHeight : 40;
+    const totalHeight = gridEl.offsetHeight - headerHeight;
+    const colWidth = (gridEl.offsetWidth - 80) / 5;
+    const totalMinutes = (endHour - startHour) * 60;
+
+    for (const app of appointmentsMap.values()) {
+      const appStart = parseClinicDate(app.appointmentStartTime);
+      const appEnd = parseClinicDate(app.appointmentEndTime);
+
+      const startMinutes = (appStart.getHours() - startHour) * 60 + appStart.getMinutes();
+      const endMinutes = (appEnd.getHours() - startHour) * 60 + appEnd.getMinutes();
+
+      const clampedStart = Math.max(0, startMinutes);
+      const clampedEnd = Math.min(totalMinutes, endMinutes);
+      if (clampedEnd <= clampedStart) continue;
+
+      const topPx = headerHeight + (clampedStart / totalMinutes) * totalHeight;
+      const heightPx = ((clampedEnd - clampedStart) / totalMinutes) * totalHeight;
+      const leftPx = 80 + (app.dayIndex * colWidth) + 2;
+      const widthPx = colWidth - 4;
+
+      const card = document.createElement('div');
+      card.className = 'appointment-card';
+      if (heightPx < 30) {
+        card.classList.add('compact');
+      }
+      card.style.top = `${topPx}px`;
+      card.style.height = `${Math.max(heightPx - 2, 18)}px`;
+      card.style.left = `${leftPx}px`;
+      card.style.width = `${widthPx}px`;
+
+      card.innerHTML = `
+        <div class="patient-name">👤 ${app.patientName || 'Objednáno'}</div>
+        <div class="slot-note">${app.reasonForVisit || 'Kontrola'}</div>
+      `;
+      card.title = `Rezervace: ${app.patientName || 'Objednáno'} (${app.reasonForVisit || 'Kontrola'})`;
+      card.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openAppointmentDetails(app.appointmentId);
+      });
+
+      gridEl.appendChild(card);
+    }
+  });
 }
 
 function renderTimelineIndicator(gridEl, mondayDate, startHour, endHour) {

@@ -596,6 +596,64 @@ main.main-content {
   text-overflow: ellipsis;
 }
 
+.appointment-card {
+  position: absolute;
+  z-index: 6;
+  background: var(--slot-occupied-bg);
+  border-left: 4px solid var(--slot-occupied-border);
+  color: var(--slot-occupied-text);
+  border-radius: var(--radius-sm);
+  padding: 0.25rem 0.5rem;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.appointment-card:hover {
+  box-shadow: 0 6px 14px rgba(30, 64, 175, 0.2);
+  filter: brightness(1.02);
+  transform: translateY(-1px);
+  z-index: 10;
+}
+
+.appointment-card .patient-name {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appointment-card .slot-note {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.appointment-card.compact {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.4rem;
+  padding: 0 0.5rem;
+}
+
+.appointment-card.compact .patient-name {
+  font-size: 0.75rem;
+  flex-shrink: 0;
+}
+
+.appointment-card.compact .slot-note {
+  font-size: 0.6875rem;
+}
+
 .slot-outside {
   background: var(--slot-outside-bg);
   color: var(--slot-outside-text);

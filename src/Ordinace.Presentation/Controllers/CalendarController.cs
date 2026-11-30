@@ -36,7 +36,18 @@ public class CalendarController : ControllerBase
             appointmentId = s.AppointmentId,
             patientName = s.PatientName,
             patientPhone = s.PatientPhone,
-            reasonForVisit = s.ReasonForVisit
+            reasonForVisit = s.ReasonForVisit,
+            appointmentStartTime = s.AppointmentStartTime?.ToString("yyyy-MM-ddTHH:mm:ss"),
+            appointmentEndTime = s.AppointmentEndTime?.ToString("yyyy-MM-ddTHH:mm:ss"),
+            appointments = s.Appointments?.Select(a => new
+            {
+                appointmentId = a.AppointmentId,
+                startTime = a.StartTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+                endTime = a.EndTime.ToString("yyyy-MM-ddTHH:mm:ss"),
+                patientName = a.PatientName,
+                patientPhone = a.PatientPhone,
+                reasonForVisit = a.ReasonForVisit
+            })
         });
         return Ok(formattedSlots);
     }

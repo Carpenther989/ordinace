@@ -1,4 +1,4 @@
-using Ordinace.Application.DTOs;
+﻿using Ordinace.Application.DTOs;
 using Ordinace.Application.Interfaces.Repositories;
 using Ordinace.Application.Interfaces.Services;
 using Ordinace.Application.Validators;
@@ -102,20 +102,35 @@ public class CalendarService : ICalendarService
                     continue;
                 }
 
-                // Check 3: Existing appointment
-                var occupiedAppointment = plannedAppointments.FirstOrDefault(a =>
-                    AppointmentOverlapValidator.DoIntervalsOverlap(currentTime, slotEnd, a.StartTime, a.EndTime));
+                // Check 3: Existing appointments (all overlapping within this slot)
+                var overlappingAppointments = plannedAppointments
+                    .Where(a => AppointmentOverlapValidator.DoIntervalsOverlap(currentTime, slotEnd, a.StartTime, a.EndTime))
+                    .OrderBy(a => a.StartTime)
+                    .ToList();
 
-                if (occupiedAppointment != null)
+                if (overlappingAppointments.Count > 0)
                 {
+                    var firstApp = overlappingAppointments[0];
+                    var appItems = overlappingAppointments.Select(a => new CalendarAppointmentItemDto(
+                        a.Id,
+                        a.StartTime,
+                        a.EndTime,
+                        a.Patient?.FullName ?? "Objednaný pacient",
+                        a.Patient?.Phone ?? string.Empty,
+                        a.ReasonForVisit
+                    )).ToList();
+
                     slots.Add(new CalendarSlotDto(
                         currentTime,
                         slotEnd,
                         SlotState.Occupied,
-                        occupiedAppointment.Id,
-                        occupiedAppointment.Patient?.FullName ?? "Objednaný pacient",
-                        occupiedAppointment.Patient?.Phone ?? string.Empty,
-                        occupiedAppointment.ReasonForVisit
+                        firstApp.Id,
+                        firstApp.Patient?.FullName ?? "Objednaný pacient",
+                        firstApp.Patient?.Phone ?? string.Empty,
+                        firstApp.ReasonForVisit,
+                        firstApp.StartTime,
+                        firstApp.EndTime,
+                        appItems
                     ));
                 }
                 else
