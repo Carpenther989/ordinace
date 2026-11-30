@@ -1,4 +1,4 @@
-﻿# TODO – Úkoly a stav realizace projektu
+# TODO – Úkoly a stav realizace projektu
 
 Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokumentace a nadcházejících kroků implementace.
 
@@ -36,6 +36,11 @@ Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokume
 ---
 
 ## 3. Nadcházející implementační fáze
+
+- [ ] **Inline validace a podbarvení chyb při zakládání pacienta (místo `alert()`):**
+  - **Cíl:** Při zadání neplatného rodného čísla / čísla pojištěnce nebo jiného chybného údaje při vytváření pacienta nezobrazovat nativní browserový `alert()`, ale podbarvit příslušné vstupní pole (červené zvýraznění) a zobrazit srozumitelnou inline chybovou hlášku přímo u pole / ve formuláři.
+- [ ] **Odstranění loga z hlavičky aplikace:**
+  - **Cíl:** Odebrat stávající „AI slop“ logo z horní hlavičky v `index.html` a ponechat hlavičku čistou bez loga.
 
 - [x] **Proporcionální vykreslování rezervací v kalendáři (Realistický čas vs. 15min mřížka):**
   - **Cíl:** Ponechat vizuální mřížku po 15minutových řádcích pro snadnou orientaci personálu, ale samotné bloky rezervací vykreslovat proporcionálně podle skutečné délky (např. 5min nebo 20min rezervace zabere přesně odpovídající výšku, nikoliv celý 15min / 30min blok).
