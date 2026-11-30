@@ -746,13 +746,37 @@ function setupEventListeners() {
     }, 250);
   });
 
+  const clearPatientFormErrors = () => {
+    const errBanner = document.getElementById('p-form-error');
+    if (errBanner) {
+      errBanner.style.display = 'none';
+      errBanner.textContent = '';
+    }
+    document.querySelectorAll('#new-patient-form .form-control.is-invalid').forEach(el => {
+      el.classList.remove('is-invalid');
+    });
+  };
+
+  document.querySelectorAll('#new-patient-form .form-control').forEach(el => {
+    el.addEventListener('input', () => {
+      el.classList.remove('is-invalid');
+      const errBanner = document.getElementById('p-form-error');
+      if (errBanner && !document.querySelector('#new-patient-form .form-control.is-invalid')) {
+        errBanner.style.display = 'none';
+      }
+    });
+  });
+
   document.getElementById('btn-new-patient').addEventListener('click', () => {
     document.getElementById('new-patient-form').reset();
+    clearPatientFormErrors();
     document.getElementById('modal-patient').classList.add('active');
   });
 
   document.getElementById('new-patient-form').addEventListener('submit', async (e) => {
     e.preventDefault();
+    clearPatientFormErrors();
+
     const payload = {
       firstName: document.getElementById('p-form-first-name').value,
       lastName: document.getElementById('p-form-last-name').value,
@@ -778,9 +802,28 @@ function setupEventListeners() {
 
       document.getElementById('modal-patient').classList.remove('active');
       loadPatients();
-      alert('Pacient byl úspěšně zaevidován do kartotéky.');
     } catch (err) {
-      alert(`Chyba: ${err.message}`);
+      const msg = err.message || 'Nepodařilo se uložit pacienta';
+      const errBanner = document.getElementById('p-form-error');
+      if (errBanner) {
+        errBanner.textContent = `⚠️ ${msg}`;
+        errBanner.style.display = 'block';
+      }
+
+      const lower = msg.toLowerCase();
+      if (lower.includes('rodn') || lower.includes('pojišt') || lower.includes('čísl') || lower.includes('formát')) {
+        const field = document.getElementById('p-form-insurance-id');
+        field.classList.add('is-invalid');
+        field.focus();
+      } else if (lower.includes('telefon')) {
+        const field = document.getElementById('p-form-phone');
+        field.classList.add('is-invalid');
+        field.focus();
+      } else if (lower.includes('rok') || lower.includes('narozen')) {
+        const field = document.getElementById('p-form-birth-year');
+        field.classList.add('is-invalid');
+        field.focus();
+      }
     }
   });
 

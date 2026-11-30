@@ -37,9 +37,9 @@ Tento soubor slouží ke sledování průběžného stavu prací, kontrol dokume
 
 ## 3. Nadcházející implementační fáze
 
-- [ ] **Inline validace a podbarvení chyb při zakládání pacienta (místo `alert()`):**
+- [x] **Inline validace a podbarvení chyb při zakládání pacienta (místo `alert()`):**
   - **Cíl:** Při zadání neplatného rodného čísla / čísla pojištěnce nebo jiného chybného údaje při vytváření pacienta nezobrazovat nativní browserový `alert()`, ale podbarvit příslušné vstupní pole (červené zvýraznění) a zobrazit srozumitelnou inline chybovou hlášku přímo u pole / ve formuláři.
-- [ ] **Odstranění loga z hlavičky aplikace:**
+- [x] **Odstranění loga z hlavičky aplikace:**
   - **Cíl:** Odebrat stávající „AI slop“ logo z horní hlavičky v `index.html` a ponechat hlavičku čistou bez loga.
 
 - [x] **Proporcionální vykreslování rezervací v kalendáři (Realistický čas vs. 15min mřížka):**

@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="cs" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -16,7 +16,6 @@
   <header class="app-header">
     <div class="header-container">
       <div class="brand">
-        <div class="brand-icon">🏥</div>
         <div class="brand-info">
           <h1>Ordinace Na Vyhlídce</h1>
           <p>MUDr. Jana Hrubá Recepce a ordinace</p>
@@ -507,6 +506,7 @@
       </div>
       <form id="new-patient-form">
         <div class="modal-body">
+          <div id="p-form-error" class="form-error-banner" style="display: none;"></div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
             <div class="form-group">
               <label for="p-form-first-name">Jméno</label>

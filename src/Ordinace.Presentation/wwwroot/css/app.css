@@ -654,6 +654,23 @@ main.main-content {
   font-size: 0.6875rem;
 }
 
+.form-control.is-invalid {
+  border-color: var(--danger);
+  background: rgba(239, 68, 68, 0.08);
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+}
+
+.form-error-banner {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  padding: 0.65rem 0.875rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
 .slot-outside {
   background: var(--slot-outside-bg);
   color: var(--slot-outside-text);
